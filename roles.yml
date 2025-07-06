@@ -1,0 +1,169 @@
+
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'Cross-account role for S3 Control Tower access'
+
+Parameters:
+  TrustedAccountId:
+    Type: String
+    Description: AWS Account ID that will assume this role (S3 Control Tower main account)
+    AllowedPattern: '[0-9]{12}'
+    ConstraintDescription: Must be a valid 12-digit AWS Account ID
+
+  RoleName:
+    Type: String
+    Default: S3ControlTowerTarget
+    Description: Name of the cross-account role
+
+Resources:
+  S3ControlTowerTargetRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Ref RoleName
+      Description: Cross-account role for S3 Control Tower operations
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub 'arn:aws:iam::${TrustedAccountId}:root'
+            Action: 'sts:AssumeRole'
+            Condition:
+              StringEquals:
+                'sts:ExternalId': 's3-control-tower'
+              IpAddress:
+                'aws:RequestedRegion': 
+                  - us-east-1
+                  - us-west-2
+                  - eu-west-1
+                  - ap-southeast-1
+            # Add time-based conditions for additional security
+              DateGreaterThan:
+                'aws:CurrentTime': '2023-01-01T00:00:00Z'
+      Path: /
+      Policies:
+        - PolicyName: S3ControlTowerTargetPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              # S3 bucket operations
+              - Effect: Allow
+                Action:
+                  - 's3:ListAllMyBuckets'
+                  - 's3:GetBucketLocation'
+                  - 's3:GetBucketVersioning'
+                  - 's3:GetBucketAcl'
+                  - 's3:GetBucketCors'
+                  - 's3:GetBucketWebsite'
+                  - 's3:GetBucketLogging'
+                  - 's3:GetBucketNotification'
+                  - 's3:GetBucketPolicy'
+                  - 's3:GetBucketPolicyStatus'
+                  - 's3:GetBucketPublicAccessBlock'
+                  - 's3:GetBucketTagging'
+                  - 's3:GetBucketVersioning'
+                  - 's3:GetEncryptionConfiguration'
+                  - 's3:GetLifecycleConfiguration'
+                  - 's3:GetReplicationConfiguration'
+                  - 's3:GetInventoryConfiguration'
+                  - 's3:GetAnalyticsConfiguration'
+                  - 's3:GetMetricsConfiguration'
+                Resource: '*'
+              
+              # S3 object operations - read access
+              - Effect: Allow
+                Action:
+                  - 's3:ListBucket'
+                  - 's3:ListBucketVersions'
+                  - 's3:ListBucketMultipartUploads'
+                  - 's3:GetObject'
+                  - 's3:GetObjectVersion'
+                  - 's3:GetObjectAcl'
+                  - 's3:GetObjectVersionAcl'
+                  - 's3:GetObjectTagging'
+                  - 's3:GetObjectVersionTagging'
+                  - 's3:GetObjectRetention'
+                  - 's3:GetObjectLegalHold'
+                Resource: 
+                  - 'arn:aws:s3:::*'
+                  - 'arn:aws:s3:::*/*'
+              
+              # S3 object operations - write access
+              - Effect: Allow
+                Action:
+                  - 's3:PutObject'
+                  - 's3:PutObjectAcl'
+                  - 's3:PutObjectTagging'
+                  - 's3:PutObjectRetention'
+                  - 's3:PutObjectLegalHold'
+                  - 's3:DeleteObject'
+                  - 's3:DeleteObjectVersion'
+                  - 's3:RestoreObject'
+                  - 's3:AbortMultipartUpload'
+                  - 's3:ListMultipartUploadParts'
+                Resource: 
+                  - 'arn:aws:s3:::*/*'
+              
+              # S3 bucket modification operations (limited)
+              - Effect: Allow
+                Action:
+                  - 's3:CreateBucket'
+                  - 's3:DeleteBucket'
+                  - 's3:PutBucketVersioning'
+                  - 's3:PutBucketAcl'
+                  - 's3:PutBucketCors'
+                  - 's3:PutBucketLogging'
+                  - 's3:PutBucketNotification'
+                  - 's3:PutBucketPolicy'
+                  - 's3:PutBucketPublicAccessBlock'
+                  - 's3:PutBucketTagging'
+                  - 's3:PutEncryptionConfiguration'
+                  - 's3:PutLifecycleConfiguration'
+                  - 's3:PutReplicationConfiguration'
+                Resource: 'arn:aws:s3:::*'
+              
+              # CloudWatch and CloudTrail for monitoring
+              - Effect: Allow
+                Action:
+                  - 'cloudwatch:GetMetricStatistics'
+                  - 'cloudwatch:ListMetrics'
+                  - 'cloudtrail:LookupEvents'
+                Resource: '*'
+                
+              # Cost Explorer for cost analysis
+              - Effect: Allow
+                Action:
+                  - 'ce:GetCostAndUsage'
+                  - 'ce:GetDimensionValues'
+                  - 'ce:GetUsageReport'
+                Resource: '*'
+                
+              # Storage Lens for analytics
+              - Effect: Allow
+                Action:
+                  - 's3:GetStorageLensConfiguration'
+                  - 's3:ListStorageLensConfigurations'
+                Resource: '*'
+      Tags:
+        - Key: Purpose
+          Value: S3ControlTowerCrossAccount
+        - Key: ManagedBy
+          Value: CloudFormation
+
+Outputs:
+  RoleArn:
+    Description: ARN of the S3 Control Tower target role
+    Value: !GetAtt S3ControlTowerTargetRole.Arn
+    Export:
+      Name: !Sub '${AWS::StackName}-RoleArn'
+      
+  RoleName:
+    Description: Name of the S3 Control Tower target role
+    Value: !Ref S3ControlTowerTargetRole
+    Export:
+      Name: !Sub '${AWS::StackName}-RoleName'
+      
+  TrustedAccountId:
+    Description: Account ID that can assume this role
+    Value: !Ref TrustedAccountId
+    Export:
+      Name: !Sub '${AWS::StackName}-TrustedAccountId'
