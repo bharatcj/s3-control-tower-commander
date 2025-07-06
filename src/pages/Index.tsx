@@ -1,14 +1,16 @@
-
 import React from 'react';
 import { Shield, Cloud, Zap, Users, BarChart3, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useNavigate } from 'react-router-dom';
 
 const Index = () => {
+  const navigate = useNavigate();
+
   const features = [
     {
       icon: <Shield className="h-6 w-6" />,
-      title: "Cross-Account Security",
+      title: "Cross-Account Security", 
       description: "Secure access to multiple AWS accounts using IAM roles and STS without long-term keys"
     },
     {
@@ -52,7 +54,10 @@ const Index = () => {
               <Button variant="ghost" className="text-slate-300 hover:text-white">
                 Documentation
               </Button>
-              <Button className="bg-blue-600 hover:bg-blue-700">
+              <Button 
+                className="bg-blue-600 hover:bg-blue-700"
+                onClick={() => navigate('/dashboard')}
+              >
                 Get Started
               </Button>
             </div>
@@ -73,7 +78,11 @@ const Index = () => {
               Perform every S3 action from one unified interface without compromising security.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button size="lg" className="bg-blue-600 hover:bg-blue-700 text-lg px-8 py-3">
+              <Button 
+                size="lg" 
+                className="bg-blue-600 hover:bg-blue-700 text-lg px-8 py-3"
+                onClick={() => navigate('/dashboard')}
+              >
                 Launch Dashboard
               </Button>
               <Button size="lg" variant="outline" className="border-slate-600 text-slate-300 hover:bg-slate-800 text-lg px-8 py-3">
@@ -236,7 +245,11 @@ const Index = () => {
             your multi-account S3 environment securely.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button size="lg" className="bg-white text-blue-600 hover:bg-gray-100 text-lg px-8 py-3">
+            <Button 
+              size="lg" 
+              className="bg-white text-blue-600 hover:bg-gray-100 text-lg px-8 py-3"
+              onClick={() => navigate('/dashboard')}
+            >
               Deploy Now
             </Button>
             <Button size="lg" variant="outline" className="border-white text-white hover:bg-white/10 text-lg px-8 py-3">
